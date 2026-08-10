@@ -1,0 +1,6 @@
+# Vite base=/caption/
+/caption /index.html 200
+/caption/ /index.html 200
+/caption/* /:splat 200
+
+/* /index.html 200

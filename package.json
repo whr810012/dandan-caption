@@ -16,6 +16,7 @@
     "vue-router": "^4.5.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251105.0",
     "@netlify/functions": "^2.8.2",
     "@types/node": "^22.15.21",
     "@vitejs/plugin-vue": "^5.2.4",
