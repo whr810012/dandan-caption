@@ -2,15 +2,18 @@
 import { computed, ref, watch } from 'vue'
 import {
   ARK_API_KEY_URL,
-  ARK_ENDPOINT_URL,
   ARK_SEED21_MODEL_URL,
   ARK_VISION_DOC_URL,
   DEFAULT_ARK_MODEL,
+  DEFAULT_CHAT_ENDPOINT,
+  DEEPSEEK_DOCS_URL,
   MODEL_PLACEHOLDER,
   getArkApiKey,
   getArkModel,
+  getChatEndpoint,
   setArkApiKey,
   setArkModel,
+  setChatEndpoint,
   validateArkModel,
 } from '../utils/aiKeyStorage'
 
@@ -19,6 +22,7 @@ const emit = defineEmits<{ close: []; saved: [] }>()
 
 const apiKey = ref('')
 const model = ref('')
+const endpoint = ref('')
 const showKey = ref(false)
 
 watch(
@@ -27,23 +31,27 @@ watch(
     if (!open) return
     apiKey.value = getArkApiKey()
     model.value = getArkModel()
+    endpoint.value = getChatEndpoint()
   },
   { immediate: true },
 )
 
 const modelError = computed(() => validateArkModel(model.value))
-const canSave = computed(() => apiKey.value.trim().length > 0 && !modelError.value)
+const canSave = computed(() => apiKey.value.trim().length > 0 && !modelError.value && endpoint.value.trim().length > 0)
 
 function save() {
   if (!canSave.value) return
   setArkApiKey(apiKey.value)
   setArkModel(model.value)
+  setChatEndpoint(endpoint.value)
   model.value = getArkModel()
+  endpoint.value = getChatEndpoint()
   emit('saved')
   emit('close')
 }
 
-function useOfficialModel() {
+function useArkDefaults() {
+  endpoint.value = DEFAULT_CHAT_ENDPOINT
   model.value = DEFAULT_ARK_MODEL
 }
 </script>
@@ -52,52 +60,65 @@ function useOfficialModel() {
   <div v-if="open" class="sheet" role="dialog" aria-modal="true" aria-labelledby="key-title">
     <button class="sheet__backdrop" type="button" aria-label="关闭" @click="emit('close')" />
     <div class="sheet__panel">
-      <p class="mono">BYOK · VOLCENGINE ARK</p>
-      <h2 id="key-title">填写你的方舟 Key</h2>
+      <p class="mono">BYOK · OPENAI COMPATIBLE</p>
+      <h2 id="key-title">模型与密钥</h2>
       <p class="lead">
-        按官方文档调用预置推理：API Key 填
-        <strong>密钥 Secret</strong>；模型填完整
-        <strong>Model ID</strong>（含版本号），例如
-        <code>{{ DEFAULT_ARK_MODEL }}</code>。
+        填写任意 <strong>OpenAI 兼容</strong> Chat Completions 地址、API Key 与 Model ID。默认是火山方舟视觉模型；也可换成 DeepSeek
+        等（看图能力取决于模型本身）。
       </p>
 
       <label class="field">
-        <span>Ark API Key（Secret）</span>
+        <span>API Base URL</span>
+        <input
+          v-model="endpoint"
+          type="url"
+          autocomplete="off"
+          spellcheck="false"
+          :placeholder="DEFAULT_CHAT_ENDPOINT"
+        />
+        <small class="hint">
+          可填完整 <code>…/chat/completions</code>，或根地址（如
+          <code>https://api.deepseek.com</code>、<code>https://api.openai.com/v1</code>），会自动补全路径。
+        </small>
+      </label>
+
+      <label class="field">
+        <span>API Key</span>
         <div class="row">
           <input
             v-model="apiKey"
             :type="showKey ? 'text' : 'password'"
             autocomplete="off"
-            placeholder="粘贴方舟 API Key 密钥"
+            placeholder="粘贴 API Key / Secret"
           />
           <button class="btn btn--ghost btn--sm" type="button" @click="showKey = !showKey">
             {{ showKey ? '隐藏' : '显示' }}
           </button>
         </div>
+        <small class="hint">本地调试可填 <code>mock</code> 跳过真实调用。</small>
       </label>
 
       <label class="field">
-        <span>Model ID / 接入点 ID</span>
-        <input v-model="model" type="text" :placeholder="MODEL_PLACEHOLDER" />
+        <span>Model ID</span>
+        <input v-model="model" type="text" :placeholder="MODEL_PLACEHOLDER" spellcheck="false" />
         <small class="hint">
-          官方示例使用
-          <code>{{ DEFAULT_ARK_MODEL }}</code>
-          （支持图片/视频理解）。也可填自建接入点
-          <code>ep-…</code>。
-          <a :href="ARK_SEED21_MODEL_URL" target="_blank" rel="noopener">打开 Seed-2.1-pro 详情</a>
+          方舟示例 <code>{{ DEFAULT_ARK_MODEL }}</code>（可看图）或接入点 <code>ep-…</code>；DeepSeek 示例
+          <code>deepseek-chat</code>（文本）。
         </small>
-        <button class="btn btn--ghost btn--sm hint-btn" type="button" @click="useOfficialModel">
-          填入官方 Model ID
+        <button class="btn btn--ghost btn--sm hint-btn" type="button" @click="useArkDefaults">
+          填入方舟默认
         </button>
         <small v-if="model.trim() && modelError" class="hint hint--error">{{ modelError }}</small>
       </label>
 
       <p class="links">
-        <a :href="ARK_API_KEY_URL" target="_blank" rel="noopener">获取 API Key</a>
+        <a :href="ARK_API_KEY_URL" target="_blank" rel="noopener">方舟 API Key</a>
         ·
-        <a :href="ARK_ENDPOINT_URL" target="_blank" rel="noopener">接入点</a>
+        <a :href="ARK_SEED21_MODEL_URL" target="_blank" rel="noopener">Seed-2.1</a>
         ·
-        <a :href="ARK_VISION_DOC_URL" target="_blank" rel="noopener">调用文档</a>
+        <a :href="ARK_VISION_DOC_URL" target="_blank" rel="noopener">方舟文档</a>
+        ·
+        <a :href="DEEPSEEK_DOCS_URL" target="_blank" rel="noopener">DeepSeek 文档</a>
       </p>
 
       <div class="actions">
@@ -129,7 +150,9 @@ function useOfficialModel() {
 .sheet__panel {
   position: relative;
   z-index: 1;
-  width: min(520px, 100%);
+  width: min(560px, 100%);
+  max-height: min(92vh, 720px);
+  overflow: auto;
   padding: 28px 24px 22px;
   border: 1px solid var(--color-line);
   border-radius: 28px 28px 18px 18px;

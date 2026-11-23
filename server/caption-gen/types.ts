@@ -9,6 +9,10 @@ export type CaptionGenRequest = {
   tone?: string
   apiKey?: string
   model?: string
+  /** OpenAI 兼容 Chat Completions Base URL 或完整路径 */
+  endpoint?: string
+  /** 自定义系统提示词；空则用默认 */
+  systemPrompt?: string
   mediaHint?: string
 }
 

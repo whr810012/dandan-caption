@@ -3,12 +3,14 @@ import { storeToRefs } from 'pinia'
 import { ref } from 'vue'
 import ApiKeySheet from '../components/ApiKeySheet.vue'
 import MediaUpload from '../components/MediaUpload.vue'
+import PromptEditor from '../components/PromptEditor.vue'
 import ResultCards from '../components/ResultCards.vue'
 import { useWorkspaceStore } from '../stores/workspace'
 import { hasArkApiKey } from '../utils/aiKeyStorage'
 
 const store = useWorkspaceStore()
-const { tone, result, loading, error, showKeySheet, canGenerate, items } = storeToRefs(store)
+const { tone, systemPrompt, result, loading, error, showKeySheet, canGenerate, items } =
+  storeToRefs(store)
 const keyConfigured = ref(hasArkApiKey())
 
 const tonePresets = ['探店种草', '干货分享', '轻松吐槽', '氛围感日常', '产品开箱']
@@ -50,7 +52,7 @@ function onKeySaved() {
           @click="openKey"
         >
           <i aria-hidden="true" />
-          {{ keyConfigured ? 'Key 已就绪' : '配置 Key' }}
+          {{ keyConfigured ? '模型已就绪' : '配置模型' }}
         </button>
       </nav>
     </header>
@@ -106,6 +108,8 @@ function onKeySaved() {
             />
           </div>
 
+          <PromptEditor v-model="systemPrompt" />
+
           <div class="gen-bar">
             <button
               class="btn btn--pear btn--lg btn--block"
@@ -157,7 +161,7 @@ function onKeySaved() {
     </main>
 
     <footer class="foot">
-      <span>BYOK · 火山方舟视觉理解</span>
+      <span>BYOK · OpenAI 兼容 · 默认可改提示词</span>
       <span>© 蛋蛋文案</span>
     </footer>
 

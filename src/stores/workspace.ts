@@ -1,7 +1,14 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { generateCaptions, type CaptionPlatformResult } from '../utils/captionApi'
-import { getArkApiKey, getArkModel, resolveArkModel, validateArkModel } from '../utils/aiKeyStorage'
+import {
+  getArkApiKey,
+  getArkModel,
+  getChatEndpoint,
+  getSystemPrompt,
+  resolveArkModel,
+  validateArkModel,
+} from '../utils/aiKeyStorage'
 import { compressImageFile } from '../utils/mediaCompress'
 import { extractVideoFrames } from '../utils/videoFrames'
 
@@ -20,6 +27,7 @@ const MAX_IMAGES = 9
 export const useWorkspaceStore = defineStore('workspace', () => {
   const items = ref<MediaItem[]>([])
   const tone = ref('')
+  const systemPrompt = ref(getSystemPrompt())
   const result = ref<CaptionPlatformResult | null>(null)
   const loading = ref(false)
   const error = ref('')
@@ -144,6 +152,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         mediaHint,
         apiKey,
         model,
+        endpoint: getChatEndpoint(),
+        systemPrompt: systemPrompt.value,
       })
     } catch (err) {
       error.value = err instanceof Error ? err.message : '生成失败'
@@ -156,6 +166,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   return {
     items,
     tone,
+    systemPrompt,
     result,
     loading,
     error,

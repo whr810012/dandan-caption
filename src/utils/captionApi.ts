@@ -8,6 +8,8 @@ export type GeneratePayload = {
   mediaHint?: string
   apiKey: string
   model: string
+  endpoint?: string
+  systemPrompt?: string
 }
 
 /**
@@ -30,7 +32,7 @@ export async function generateCaptions(payload: GeneratePayload): Promise<Captio
     body: JSON.stringify(payload),
   })
 
-  let data: { result?: CaptionPlatformResult; error?: string } = {}
+  let data: { result?: CaptionPlatformResult; error?: string; mock?: boolean } = {}
   try {
     data = (await response.json()) as typeof data
   } catch {

@@ -7,5 +7,12 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "server/caption-gen/types.ts"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.vue",
+    "server/caption-gen/types.ts",
+    "server/caption-gen/defaults.ts",
+    "server/caption-gen/prompts.ts"
+  ]
 }

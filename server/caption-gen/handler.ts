@@ -1,5 +1,6 @@
-import { callArkVision, resolveModelId } from './ark'
+import { callChatCompletionsVision, resolveModelId } from './chatCompletions'
 import { estimateBase64Bytes } from './parse'
+import { MAX_SYSTEM_PROMPT_CHARS } from './prompts'
 import type { CaptionGenRequest, CaptionGenResponse, CaptionPlatformResult, HandlerEnv } from './types'
 
 const DEFAULT_MAX_PAYLOAD = 5.5 * 1024 * 1024
@@ -40,6 +41,8 @@ export async function handleCaptionGen(
   const images = Array.isArray(body.images) ? body.images.filter((item) => typeof item === 'string' && item) : []
   const tone = typeof body.tone === 'string' ? body.tone : ''
   const mediaHint = typeof body.mediaHint === 'string' ? body.mediaHint : ''
+  const systemPrompt =
+    typeof body.systemPrompt === 'string' ? body.systemPrompt.slice(0, MAX_SYSTEM_PROMPT_CHARS) : ''
   const maxBytes = env.maxPayloadBytes ?? DEFAULT_MAX_PAYLOAD
 
   if (images.length === 0) {
@@ -62,7 +65,7 @@ export async function handleCaptionGen(
 
   const apiKey = (body.apiKey || env.arkApiKey || '').trim()
   if (!apiKey) {
-    return { status: 400, body: { error: '请先填写火山方舟 Ark API Key' } }
+    return { status: 400, body: { error: '请先填写 API Key' } }
   }
 
   if (apiKey === 'mock') {
@@ -70,15 +73,19 @@ export async function handleCaptionGen(
   }
 
   const model = resolveModelId(body.model || env.arkModel)
+  const endpoint = typeof body.endpoint === 'string' && body.endpoint.trim()
+    ? body.endpoint.trim()
+    : env.arkEndpoint
 
   try {
-    const result = await callArkVision({
+    const result = await callChatCompletionsVision({
       apiKey,
       images,
       tone,
       mediaHint,
       model,
-      endpoint: env.arkEndpoint,
+      endpoint,
+      systemPrompt,
     })
     return { status: 200, body: { result } }
   } catch (error) {
