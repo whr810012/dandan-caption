@@ -48,7 +48,7 @@ function onDrop(event: DragEvent) {
         </svg>
       </span>
       <strong>{{ store.items.length ? '继续添加素材' : '把图片或短视频丢进来' }}</strong>
-      <p>最多 9 张图，或 1 个视频（自动抽关键帧）</p>
+      <p>最多 9 张图，或 1 段短视频（自动抽几帧来看）</p>
       <input
         ref="inputRef"
         class="sr-only"

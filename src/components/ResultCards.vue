@@ -12,9 +12,9 @@ const active = ref<Platform>('xhs')
 const copied = ref('')
 
 const tabs: { id: Platform; label: string; hint: string }[] = [
-  { id: 'xhs', label: '小红书', hint: '标题 · 正文 · 话题' },
-  { id: 'douyin', label: '抖音', hint: '标题 · 口播 · 话题' },
-  { id: 'moments', label: '朋友圈', hint: '短文案' },
+  { id: 'xhs', label: '小红书', hint: '给陌生人看' },
+  { id: 'douyin', label: '抖音', hint: '给耳朵听' },
+  { id: 'moments', label: '朋友圈', hint: '给认识的人' },
 ]
 
 watch(
@@ -89,7 +89,7 @@ async function copyAll() {
       </div>
 
       <div class="card__foot">
-        <span class="mono">{{ tabs.find((t) => t.id === active)?.label }} · 可直接粘贴</span>
+        <span class="mono">{{ tabs.find((t) => t.id === active)?.label }} · 复制后直接发</span>
         <button
           class="btn btn--coral btn--sm"
           type="button"

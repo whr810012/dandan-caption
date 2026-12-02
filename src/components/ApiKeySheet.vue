@@ -63,8 +63,7 @@ function useArkDefaults() {
       <p class="mono">BYOK · OPENAI COMPATIBLE</p>
       <h2 id="key-title">模型与密钥</h2>
       <p class="lead">
-        填写任意 <strong>OpenAI 兼容</strong> Chat Completions 地址、API Key 与 Model ID。默认是火山方舟视觉模型；也可换成 DeepSeek
-        等（看图能力取决于模型本身）。
+        Key 只存在这台浏览器里。默认接火山方舟，能看图；换成别的 OpenAI 兼容接口也可以，能不能看图取决于那个模型。
       </p>
 
       <label class="field">
@@ -102,8 +101,8 @@ function useArkDefaults() {
         <span>Model ID</span>
         <input v-model="model" type="text" :placeholder="MODEL_PLACEHOLDER" spellcheck="false" />
         <small class="hint">
-          方舟示例 <code>{{ DEFAULT_ARK_MODEL }}</code>（可看图）或接入点 <code>ep-…</code>；DeepSeek 示例
-          <code>deepseek-chat</code>（文本）。
+          方舟默认 <code>{{ DEFAULT_ARK_MODEL }}</code>（可看图），或接入点 <code>ep-…</code>。其它接口换地址即可，如
+          <code>gpt-4o</code>、<code>qwen-vl-max</code>；<code>deepseek-chat</code> 是文本模型，看不了图。
         </small>
         <button class="btn btn--ghost btn--sm hint-btn" type="button" @click="useArkDefaults">
           填入方舟默认
@@ -114,7 +113,7 @@ function useArkDefaults() {
       <p class="links">
         <a :href="ARK_API_KEY_URL" target="_blank" rel="noopener">方舟 API Key</a>
         ·
-        <a :href="ARK_SEED21_MODEL_URL" target="_blank" rel="noopener">Seed-2.1</a>
+        <a :href="ARK_SEED21_MODEL_URL" target="_blank" rel="noopener">Seed-2.1 pro</a>
         ·
         <a :href="ARK_VISION_DOC_URL" target="_blank" rel="noopener">方舟文档</a>
         ·

@@ -1,27 +1,9 @@
-import { DEFAULT_ENDPOINT, DEFAULT_MODEL } from './defaults'
+import { DEFAULT_ENDPOINT, DEFAULT_MODEL, resolveModelId } from './defaults'
 import { resolveSystemPrompt } from './prompts'
 import { buildUserText, extractJsonObject, normalizeCaptionResult } from './parse'
 import type { CaptionPlatformResult } from './types'
 
-export { DEFAULT_ENDPOINT, DEFAULT_MODEL }
-
-const MODEL_ALIASES: Record<string, string> = {
-  'doubao-seed-2-1-pro': DEFAULT_MODEL,
-}
-
-const INVALID_MODELS = new Set([
-  'doubao-1.5-vision-pro-32k-250115',
-  'doubao-1.5-vision-pro',
-  'doubao-1-5-vision-pro-32k-250115',
-  'doubao-seed-1-6-vision-250815',
-])
-
-export function resolveModelId(model?: string): string {
-  const value = model?.trim() || ''
-  if (!value || INVALID_MODELS.has(value)) return DEFAULT_MODEL
-  if (MODEL_ALIASES[value]) return MODEL_ALIASES[value]
-  return value
-}
+export { DEFAULT_ENDPOINT, DEFAULT_MODEL, resolveModelId }
 
 /**
  * 把用户填写的 Base URL 规范成 …/chat/completions。
@@ -65,13 +47,57 @@ export function normalizeChatCompletionsUrl(raw?: string | null): string {
   }
 }
 
-function shouldSendReasoningEffort(endpoint: string): boolean {
+function isVolcesHost(endpoint: string): boolean {
   try {
     const host = new URL(endpoint).hostname
     return host === 'ark.cn-beijing.volces.com' || host.endsWith('.volces.com')
   } catch {
     return false
   }
+}
+
+/**
+ * 只给豆包 Seed / 方舟接入点补「关掉深度思考」。
+ * 其它模型（DeepSeek、Kimi、GLM、OpenAI、通义等）不带这些字段，避免 400。
+ * ep- 只带 reasoning_effort：接入点背后多半是 Seed，但型号未知，thinking 字段更容易被拒。
+ */
+export function providerExtras(model: string, endpoint: string): Record<string, unknown> {
+  if (!isVolcesHost(endpoint)) return {}
+  if (model.startsWith('doubao-seed')) {
+    return {
+      reasoning_effort: 'minimal',
+      thinking: { type: 'disabled' },
+    }
+  }
+  if (model.startsWith('ep-')) {
+    return { reasoning_effort: 'minimal' }
+  }
+  return {}
+}
+
+/** 上游拒绝了某个参数时，去掉对应字段再试一次。没有可删字段则返回 null。 */
+export function withoutRejectedFields(
+  body: Record<string, unknown>,
+  message: string,
+): Record<string, unknown> | null {
+  const lower = message.toLowerCase()
+  const next = { ...body }
+  let changed = false
+  const mentionsExtra = /reasoning_effort|thinking/.test(lower)
+  const genericReject =
+    /invalidparameter|invalid_request_error|unsupported parameter|unknown parameter|unrecognized|extra inputs are not permitted/.test(
+      lower,
+    )
+  if ((mentionsExtra || genericReject) && ('reasoning_effort' in next || 'thinking' in next)) {
+    delete next.reasoning_effort
+    delete next.thinking
+    changed = true
+  }
+  if (/temperature/.test(lower) && 'temperature' in next) {
+    delete next.temperature
+    changed = true
+  }
+  return changed ? next : null
 }
 
 export type ChatVisionOptions = {
@@ -120,39 +146,10 @@ export async function callChatCompletionsVision(
       { role: 'user', content },
     ],
     temperature: 0.7,
+    ...providerExtras(model, endpoint),
   }
 
-  // 方舟 Seed 专用；其它厂商（DeepSeek / OpenAI 等）勿带，避免 400
-  if (shouldSendReasoningEffort(endpoint)) {
-    body.reasoning_effort = 'minimal'
-  }
-
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(55_000),
-  })
-
-  const rawText = await response.text()
-  let payload: Record<string, unknown> = {}
-  try {
-    payload = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {}
-  } catch {
-    throw new Error(`模型服务返回非 JSON（HTTP ${response.status}）`)
-  }
-
-  if (!response.ok) {
-    const errObj = payload.error as { message?: string } | string | undefined
-    const message =
-      typeof errObj === 'string'
-        ? errObj
-        : errObj?.message || (payload.message as string) || `模型请求失败（HTTP ${response.status}）`
-    throw new Error(message)
-  }
+  const payload = await postChat(endpoint, apiKey, body)
 
   const choices = payload.choices as Array<{ message?: { content?: string | ContentPart[] } }> | undefined
   const rawContent = choices?.[0]?.message?.content
@@ -174,6 +171,59 @@ export async function callChatCompletionsVision(
   }
 
   return normalizeCaptionResult(extractJsonObject(contentText))
+}
+
+function errorMessage(payload: Record<string, unknown>, status: number): string {
+  const errObj = payload.error as { message?: string } | string | undefined
+  if (typeof errObj === 'string' && errObj.trim()) return errObj
+  if (errObj && typeof errObj === 'object' && errObj.message) return errObj.message
+  if (typeof payload.message === 'string' && payload.message.trim()) return payload.message
+  return `模型请求失败（HTTP ${status}）`
+}
+
+async function postChat(
+  endpoint: string,
+  apiKey: string,
+  body: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const payload = await postOnce(endpoint, apiKey, body)
+  if (payload.ok) return payload.data
+
+  const retryBody = withoutRejectedFields(body, payload.message)
+  if (!retryBody) throw new Error(payload.message)
+
+  const retried = await postOnce(endpoint, apiKey, retryBody)
+  if (retried.ok) return retried.data
+  throw new Error(retried.message)
+}
+
+async function postOnce(
+  endpoint: string,
+  apiKey: string,
+  body: Record<string, unknown>,
+): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; message: string }> {
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(55_000),
+  })
+
+  const rawText = await response.text()
+  let payload: Record<string, unknown> = {}
+  try {
+    payload = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {}
+  } catch {
+    return { ok: false, message: `模型服务返回非 JSON（HTTP ${response.status}）` }
+  }
+
+  if (!response.ok) {
+    return { ok: false, message: errorMessage(payload, response.status) }
+  }
+  return { ok: true, data: payload }
 }
 
 /** @deprecated 使用 callChatCompletionsVision */

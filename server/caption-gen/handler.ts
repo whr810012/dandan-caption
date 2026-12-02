@@ -16,20 +16,26 @@ export function corsHeaders(origin = '*', contentType = 'application/json'): Rec
 }
 
 function mockResult(tone?: string): CaptionPlatformResult {
-  const tip = tone?.trim() ? `（${tone.trim()}）` : ''
+  const mood = tone?.trim()
+  const shortMood = mood ? mood.slice(0, 6) : ''
   return {
     xhs: {
-      title: `今日份画面分享${tip}`,
-      body: '刚拍到这组画面，光影和细节都挺有感觉。先存档，也想问问你们会怎么配文～',
-      tags: ['日常碎片', '记录生活', '氛围感'],
+      title: shortMood ? `${shortMood}，就这一杯` : '拉花散了，咖啡还热',
+      body: [
+        '窗边一杯美式，拉花已经糊成一圈。光打在杯壁上，桌子是木色的。',
+        mood
+          ? `按「${mood}」来说，就写看得见的。没有店名，就不编。你要是在，会先拍还是先喝？`
+          : '没有店名，就不编。你要是在，会先拍还是先喝？',
+      ].join('\n\n'),
+      tags: ['美式', '窗边', '手冲咖啡'],
     },
     douyin: {
-      title: `画面一帧就心动${tip}`,
-      script: '先看这帧画面。不用说太多，把感觉留下就好。你更喜欢哪一刻？评论区告诉我。',
-      tags: ['日常vlog', '氛围感'],
+      title: shortMood ? `${shortMood}看这杯` : '三秒，拉花没了',
+      script: '先看杯子。拉花还在的时候没拍上，散开才按的快门。热气还在。你是会等它好看，还是先喝掉？',
+      tags: ['咖啡', '随手拍'],
     },
     moments: {
-      text: '把这一刻留下来。光刚刚好，人刚刚好。',
+      text: mood ? `${shortMood}。拉花散了，咖啡还是热的。` : '拉花散了，咖啡还是热的。',
     },
   }
 }

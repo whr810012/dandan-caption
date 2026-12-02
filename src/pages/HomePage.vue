@@ -13,7 +13,7 @@ const { tone, systemPrompt, result, loading, error, showKeySheet, canGenerate, i
   storeToRefs(store)
 const keyConfigured = ref(hasArkApiKey())
 
-const tonePresets = ['探店种草', '干货分享', '轻松吐槽', '氛围感日常', '产品开箱']
+const tonePresets = ['探店种草', '干货分享', '轻松吐槽', '生活记录', '产品开箱']
 
 function openKey() {
   store.showKeySheet = true
@@ -60,9 +60,9 @@ function onKeySaved() {
     <main>
       <section class="hero">
         <div class="hero__copy">
-          <p class="kicker">UPLOAD · READ · WRITE</p>
-          <h1>蛋蛋文案</h1>
-          <p class="lead">丢进一张图或一段视频，马上拿到小红书、抖音、朋友圈三套能直接发的文案。</p>
+          <p class="kicker">看图 · 分平台 · 直接发</p>
+          <h1>一张图，三套能发的文案</h1>
+          <p class="lead">小红书、抖音、朋友圈各写各的。只写画面里看得见的，不编店名、价格和人名。</p>
         </div>
         <aside class="hero__rail" aria-hidden="true">
           <span class="rail-chip rail-chip--xhs">小红书</span>
@@ -76,7 +76,7 @@ function onKeySaved() {
           <div class="panel__head">
             <div>
               <span class="step">01</span>
-              <h2>放进画面</h2>
+              <h2>丢进素材</h2>
             </div>
             <span class="mono">MEDIA</span>
           </div>
@@ -85,8 +85,8 @@ function onKeySaved() {
 
           <div class="tone-block">
             <div class="tone-block__label">
-              <span>语气偏好</span>
-              <small>可选 · 点选或自填</small>
+              <span>这次怎么说</span>
+              <small>可不选 · 点一下，或自己写</small>
             </div>
             <div class="chips" role="group" aria-label="语气预设">
               <button
@@ -104,7 +104,7 @@ function onKeySaved() {
               v-model="tone"
               class="tone-input"
               type="text"
-              placeholder="自定义主题 / 语气，例如：周末咖啡店探店"
+              placeholder="例如：像跟朋友说话，别推销"
             />
           </div>
 
@@ -118,7 +118,7 @@ function onKeySaved() {
               @click="onGenerate"
             >
               <span v-if="loading" class="btn__spin" aria-hidden="true" />
-              {{ loading ? '正在读图写文…' : result ? '再写一套' : '生成三平台文案' }}
+              {{ loading ? '正在看图写…' : result ? '再写一套' : '生成三套文案' }}
             </button>
             <p class="gen-hint">
               <template v-if="items.length">已选 {{ items.length }} 个素材</template>
@@ -132,7 +132,7 @@ function onKeySaved() {
           <div class="panel__head">
             <div>
               <span class="step step--cyan">02</span>
-              <h2>拿走文案</h2>
+              <h2>复制就走</h2>
             </div>
             <span class="mono">COPY</span>
           </div>
@@ -140,19 +140,19 @@ function onKeySaved() {
           <ResultCards v-if="result" :result="result" />
 
           <div v-else class="empty">
-            <p class="empty__title">文案会在这里排好队</p>
+            <p class="empty__title">三套文案会分开放在这里</p>
             <div class="platform-preview">
               <article class="preview-tile preview-tile--xhs">
                 <strong>小红书</strong>
-                <span>标题 + 正文 + 话题</span>
+                <span>标题、正文、话题，给陌生人看</span>
               </article>
               <article class="preview-tile preview-tile--dy">
                 <strong>抖音</strong>
-                <span>标题 + 口播 + 话题</span>
+                <span>封面字和口播，给耳朵听</span>
               </article>
               <article class="preview-tile preview-tile--wx">
                 <strong>朋友圈</strong>
-                <span>短而真诚的一句</span>
+                <span>一两句，给认识的人</span>
               </article>
             </div>
           </div>
@@ -161,7 +161,7 @@ function onKeySaved() {
     </main>
 
     <footer class="foot">
-      <span>BYOK · OpenAI 兼容 · 默认可改提示词</span>
+      <span>用你自己的模型 · 提示词可改</span>
       <span>© 蛋蛋文案</span>
     </footer>
 
@@ -323,10 +323,10 @@ nav {
 
 .hero h1 {
   margin: 0;
-  font-size: clamp(2.6rem, 9vw, 4.4rem);
+  font-size: clamp(2rem, 5.4vw, 3.15rem);
   font-weight: 800;
-  letter-spacing: -0.05em;
-  line-height: 0.98;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
   font-style: normal;
   overflow-wrap: anywhere;
 }

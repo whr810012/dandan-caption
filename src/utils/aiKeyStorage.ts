@@ -1,4 +1,10 @@
-import { DEFAULT_ENDPOINT, DEFAULT_MODEL } from '../../server/caption-gen/defaults'
+import {
+  DEFAULT_ENDPOINT,
+  DEFAULT_MODEL,
+  MODEL_ALIASES,
+  RETIRED_MODELS,
+  resolveModelId,
+} from '../../server/caption-gen/defaults'
 import { DEFAULT_SYSTEM_PROMPT } from '../../server/caption-gen/prompts'
 
 const KEY_STORAGE = 'dandan.caption.arkApiKey'
@@ -6,24 +12,11 @@ const MODEL_STORAGE = 'dandan.caption.arkModel'
 const ENDPOINT_STORAGE = 'dandan.caption.endpoint'
 const PROMPT_STORAGE = 'dandan.caption.systemPrompt'
 
-/** 默认模型（方舟 Seed-2.1，可看图） */
+/** 默认模型（方舟 Seed-2.1-pro 260915，可看图） */
 export const DEFAULT_ARK_MODEL = DEFAULT_MODEL
 export const DEFAULT_CHAT_ENDPOINT = DEFAULT_ENDPOINT
 export const MODEL_PLACEHOLDER = DEFAULT_MODEL
 export { DEFAULT_SYSTEM_PROMPT }
-
-/** 缺版本号的商品名 → 补全为官方 Model ID */
-const MODEL_ALIASES: Record<string, string> = {
-  'doubao-seed-2-1-pro': DEFAULT_ARK_MODEL,
-}
-
-/** 已下线 / 无效，需换掉 */
-const INVALID_MODELS = new Set([
-  'doubao-1.5-vision-pro-32k-250115',
-  'doubao-1.5-vision-pro',
-  'doubao-1-5-vision-pro-32k-250115',
-  'doubao-seed-1-6-vision-250815',
-])
 
 export const ARK_API_KEY_URL = 'https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey'
 export const ARK_ENDPOINT_URL =
@@ -41,24 +34,17 @@ export function normalizeArkApiKey(raw: string): string {
     .trim()
 }
 
-/** 统一解析：别名补全、无效清空、空则默认官方 Model ID */
+/** 统一解析：别名升到当前默认，下线型号回退，空则用默认 */
 export function resolveArkModel(model?: string | null): string {
-  const value = model?.trim() || ''
-  if (!value) return DEFAULT_ARK_MODEL
-  if (INVALID_MODELS.has(value)) return DEFAULT_ARK_MODEL
-  if (MODEL_ALIASES[value]) return MODEL_ALIASES[value]
-  return value
+  return resolveModelId(model)
 }
 
-/** 返回校验错误；空字符串表示可用 */
+/** 返回校验错误；空字符串表示可用。别名允许保存，保存时会升到当前默认。 */
 export function validateArkModel(model: string): string {
   const value = model.trim()
-  if (!value) return ''
-  if (INVALID_MODELS.has(value)) {
+  if (!value || MODEL_ALIASES[value]) return ''
+  if (RETIRED_MODELS.has(value)) {
     return `「${value}」已不可用，请改用 ${DEFAULT_ARK_MODEL} 或其它可用 Model ID`
-  }
-  if (MODEL_ALIASES[value]) {
-    return `请改用完整 Model ID：${MODEL_ALIASES[value]}（不要省略版本号 -260628）`
   }
   return ''
 }

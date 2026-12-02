@@ -6,10 +6,17 @@ export function estimateBase64Bytes(dataUrl: string): number {
 }
 
 export function buildUserText(tone?: string, mediaHint?: string): string {
-  const parts = ['请根据以上画面生成三平台文案。']
-  if (mediaHint?.trim()) parts.push(`媒体说明：${mediaHint.trim()}`)
-  if (tone?.trim()) parts.push(`主题/语气偏好：${tone.trim()}`)
-  parts.push('严格只返回 JSON。')
+  const parts = [
+    '根据上面的画面写三套文案。',
+    '先看清物件、颜色、动作和画面里的文字，再动笔。多张图按顺序理解，不要逐张复述。',
+  ]
+  if (mediaHint?.trim()) parts.push(`素材说明：${mediaHint.trim()}`)
+  if (tone?.trim()) {
+    parts.push(`这次的说法：${tone.trim()}。三套都按这个说法写，平台结构不要混用。`)
+  } else {
+    parts.push('没有指定说法。按画面自己的温度写，不要一律写成治愈或种草。')
+  }
+  parts.push('只输出 JSON，不要解释。')
   return parts.join('\n')
 }
 

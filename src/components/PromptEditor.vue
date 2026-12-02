@@ -44,14 +44,14 @@ function restoreDefault() {
     <button class="prompt__toggle" type="button" :aria-expanded="expanded" @click="expanded = !expanded">
       <span>
         <strong>提示词</strong>
-        <small>{{ statusLabel }} · 可选</small>
+        <small>{{ statusLabel }} · 可改</small>
       </span>
       <span class="prompt__chevron" :class="{ 'prompt__chevron--open': expanded }" aria-hidden="true">▾</span>
     </button>
 
     <div v-show="expanded" class="prompt__body">
       <p class="prompt__hint">
-        默认已带三平台 JSON 结构。自定义时若删掉结构说明，服务端会自动补回输出契约，避免解析失败。
+        这里决定三套文案的写法、禁忌和篇幅。删掉 JSON 结构也没关系，发出去时会自动补上。
       </p>
       <textarea
         class="prompt__area"
